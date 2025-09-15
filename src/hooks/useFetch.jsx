@@ -1,47 +1,29 @@
-import { useCallback, useState } from "react"
-import { toast } from "react-toastify";
-import api from "../api";
+import { useState, useEffect } from 'react';
+import axios from 'axios';
 
-const useFetch = () => {
+const HARD_CODED_URL = "https://todo-list-service-oh3x.onrender.com";
 
-  const [state, setState] = useState({
-    loading: false,
-    data: null,
-    successMsg: "",
-    errorMsg: "",
-  });
+const useFetch = (endpoint) => {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const fetchData = useCallback(async (config, otherOptions) => {
-    const { showSuccessToast = true, showErrorToast = true } = otherOptions || {};
-    setState(state => ({ ...state, loading: true }));
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const response = await axios.get(`${HARD_CODED_URL}${endpoint}`);
+        setData(response.data);
+      } catch (err) {
+        setError(err);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-    try {
-      const { data } = await api.request(config);
-      setState({
-        loading: false,
-        data,
-        successMsg: data.msg || "success",
-        errorMsg: ""
-      });
+    fetchData();
+  }, [endpoint]);
 
-      if (showSuccessToast) toast.success(data.msg);
-      return Promise.resolve(data);
-    }
-    catch (error) {
-      const msg = error.response?.data?.msg || error.message || "error";
-      setState({
-        loading: false,
-        data: null,
-        errorMsg: msg,
-        successMsg: ""
-      });
+  return { data, loading, error };
+};
 
-      if (showErrorToast) toast.error(msg);
-      return Promise.reject();
-    }
-  }, []);
-
-  return [fetchData, state];
-}
-
-export default useFetch
+export default useFetch;
